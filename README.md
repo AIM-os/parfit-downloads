@@ -1,2 +1,4 @@
-# parfit-downloads
-Official Parfit installers and release notes
+# Parfit downloads
+
+- [Desktop installers](Desktop/)
+- [Mobile downloads](Mobile/)
