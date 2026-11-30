@@ -6,7 +6,7 @@
 
 1. 在私有 `AIM-os/parfit-mobile` 仓库的 `main` 运行 **Android Release**，用现有发布签名生成 APK 和清单。记下成功运行的数字 ID。
 2. 在本仓库 `main` 运行 **Android Release**，填入该 ID。工作流核对来源、包名、版本号、发布证书和 SHA-256，依次发布带版本的 APK 与清单，再更新本目录的稳定清单。
-3. 部分完成时，用同一个移动构建 ID 重跑。公开的 Release 资源以原字节保留。新版本的 versionCode 必须大于上次正式版本。
+3. 部分完成时，用同一个移动构建 ID 重跑。公开的 Release 资源以原字节保留。新版本的 versionCode 必须大于所有已经公开的 Android Release，即使上次的稳定清单还没写入。
 
 本仓库的 Actions secret `PARFIT_MOBILE_ACTIONS_READ_TOKEN` 需要对私有移动仓的 Actions 读取权限。签名密钥仍由移动仓构建使用。
 

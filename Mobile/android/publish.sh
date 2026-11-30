@@ -46,12 +46,34 @@ if [[ -n "$feed_sha" ]]; then
   fi
 fi
 
+release_marker="<!-- parfit-version-code:$code -->"
+marker_format='^<!-- parfit-version-code:([1-9][0-9]{0,9}) -->$'
+# A Release may already be visible while the stable feed still points at the previous version.
+published=$(gh api "repos/$repo/releases?per_page=100" --paginate --jq '
+  .[] | select(.draft == false and (.tag_name | startswith("android-v")))
+  | [.tag_name, ((.body // "") | split("\n")[0])] | @tsv')
+while IFS=$'\t' read -r published_tag marker; do
+  [[ -n "$published_tag" ]] || continue
+  [[ "$marker" =~ $marker_format ]] ||
+    fail "Missing version code on published release $published_tag"
+  published_code=${BASH_REMATCH[1]}
+  [[ "$published_code" -gt 102 && "$published_code" -le 2100000000 ]] ||
+    fail "Invalid version code on published release $published_tag"
+  if [[ "$published_tag" == "$tag" ]]; then
+    [[ "$code" == "$published_code" ]] || fail "Release $tag already uses version code $published_code"
+  else
+    [[ "$code" -gt "$published_code" ]] || fail "Version code must increase from $published_code ($published_tag)"
+  fi
+done <<< "$published"
+
 # Resume a partial draft, or verify an already published release before retrying the feed write.
-if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>"$temp/view.err"); then
+if release=$(gh release view "$tag" --json isDraft,body --jq '[.isDraft, ((.body // "") | split("\n")[0])] | @tsv' 2>"$temp/view.err"); then
+  IFS=$'\t' read -r draft marker <<< "$release"
   [[ "$draft" == true || "$draft" == false ]] || fail "Invalid release status for $tag"
+  [[ "$marker" == "$release_marker" ]] || fail "Release $tag already uses a different version code"
 elif [[ $(cat "$temp/view.err") == "release not found" ]]; then
   gh release create "$tag" --draft --latest=false --target main --title "Parfit Android $name" \
-    --notes "$(jq -r '.release_notes // ""' "$manifest")"
+    --notes "$(printf '%s\n\n%s' "$release_marker" "$(jq -r '.release_notes // ""' "$manifest")")"
   draft=true
 else
   cat "$temp/view.err" >&2
