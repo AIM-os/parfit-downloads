@@ -1,0 +1,48 @@
+name: Android Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mobile_run_id:
+        description: "Successful Android Release run ID in AIM-os/parfit-mobile (main)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'AIM-os/parfit-downloads' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download the signed mobile build
+        env:
+          GH_TOKEN: ${{ secrets.PARFIT_MOBILE_ACTIONS_READ_TOKEN }}
+          MOBILE_RUN_ID: ${{ inputs.mobile_run_id }}
+        run: |
+          [[ "$MOBILE_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          repo=AIM-os/parfit-mobile
+          gh api "repos/$repo/actions/runs/$MOBILE_RUN_ID" | jq -e --arg repo "$repo" '
+            .head_repository.full_name == $repo and .head_branch == "main"
+            and .path == ".github/workflows/android-release.yml"
+            and .event == "workflow_dispatch" and .conclusion == "success"'
+          gh run download "$MOBILE_RUN_ID" -R "$repo" --pattern 'parfit-android-*' --dir "$RUNNER_TEMP/android"
+
+      - name: Publish and advance the Android feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          artifacts=("$RUNNER_TEMP/android"/parfit-android-*)
+          [[ ${#artifacts[@]} -eq 1 && -d "${artifacts[0]}" ]]
+          bash Mobile/android/publish.sh "${artifacts[0]}"
