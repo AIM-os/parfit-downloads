@@ -1,8 +1,8 @@
 {
-  "version_code": 106,
-  "version_name": "0.1.6",
-  "apk_url": "https://github.com/AIM-os/parfit-downloads/releases/download/android-v0.1.6/parfit-0.1.6.apk",
-  "sha256": "c4af61113ead6d40387d5f01330aab639f6b35b8e961fd2a6f0fe136139e96d1",
+  "version_code": 108,
+  "version_name": "0.1.8",
+  "apk_url": "https://github.com/AIM-os/parfit-downloads/releases/download/android-v0.1.8/parfit-0.1.8.apk",
+  "sha256": "b6010adba644fd342b169221d271d3a7f4290c1b29bf86d72af22d24e68b9434",
   "release_notes": null,
   "min_supported_version_code": null
 }
